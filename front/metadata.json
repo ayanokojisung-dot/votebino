@@ -1,6 +1,0 @@
-{
-  "name": "Parrainage 2026",
-  "description": "Soirée de Parrainage 2026 — Plateforme de vote étudiant en direct pour élire votre duo parrain-filleul favori.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
