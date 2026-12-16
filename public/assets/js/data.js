@@ -9,13 +9,6 @@
     './assets/images/duo_gold_fallback_1797385814065.jpg',
     './assets/images/duo_crimson_fallback_1797385812822.jpg',
   ];
-  var PORTRAITS = [
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=85',
-    'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=85',
-    'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=800&q=85',
-    'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=800&q=85',
-    'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=800&q=85',
-  ];
   var THEMES = [
     ['card-theme-orange', '#6E1020'],
     ['card-theme-violet', '#4B0B17'],
@@ -24,8 +17,24 @@
     ['card-theme-navy', '#2A1216'],
   ];
 
+  function resolvePhotoUrl(photoUrl, fallbackIndex) {
+    var index = Number(fallbackIndex) || 0;
+    var fallback = FALLBACKS[Math.abs(index) % FALLBACKS.length];
+    if (typeof photoUrl !== 'string') return fallback;
+    var trimmed = photoUrl.trim();
+    if (!trimmed) return fallback;
+    if (/^(https?:\/\/|data:|blob:|\/|\.\.?\/)/i.test(trimmed)) {
+      return trimmed;
+    }
+    if (/^public\//i.test(trimmed)) {
+      return './' + trimmed.replace(/^public\//i, '');
+    }
+    return './' + trimmed;
+  }
+
   function candidate(id, number, name, major, level, photo, theme) {
     var selectedTheme = THEMES[theme % THEMES.length];
+    var fallback = FALLBACKS[theme % FALLBACKS.length];
     return {
       id: id,
       number: String(number).padStart(2, '0'),
@@ -37,8 +46,8 @@
       themeClass: selectedTheme[0],
       accentHex: selectedTheme[1],
       icon: 'person',
-      imageUrl: PORTRAITS[photo % PORTRAITS.length],
-      fallbackImageUrl: FALLBACKS[theme % FALLBACKS.length],
+      imageUrl: FALLBACKS[photo % FALLBACKS.length],
+      fallbackImageUrl: fallback,
       imageAlt: 'Portrait de ' + name,
     };
   }
@@ -173,6 +182,27 @@
     };
   }
 
+  function normalizeText(value) {
+    return String(value || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function sanitizeStoredImages(state) {
+    if (!state || !state.candidates) return state;
+    Object.keys(state.candidates).forEach(function (catId) {
+      var list = state.candidates[catId];
+      if (!Array.isArray(list)) return;
+      list.forEach(function (item, index) {
+        if (item && typeof item.imageUrl === 'string' && item.imageUrl.indexOf('images.unsplash.com') !== -1) {
+          item.imageUrl = item.fallbackImageUrl || FALLBACKS[index % FALLBACKS.length];
+        }
+      });
+    });
+    return state;
+  }
+
   function readState() {
     var raw = global.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
@@ -185,10 +215,123 @@
       if (!stored || !Array.isArray(stored.games) || !stored.candidates) {
         return reset();
       }
-      return stored;
+      return sanitizeStoredImages(stored);
     } catch (error) {
       return reset();
     }
+  }
+
+  function mapDbCategoryIds(dbCategory) {
+    var id = Number(dbCategory.id_categorie);
+    var name = normalizeText(dbCategory.nom_categorie);
+    if (id === 1 || name.indexOf('roi') !== -1 || name.indexOf('reine') !== -1) {
+      return ['roi', 'reine'];
+    }
+    if (id === 2 || name.indexOf('miss') !== -1) return ['miss-igl'];
+    if (id === 3 || name.indexOf('style') !== -1) return ['stylee'];
+    if (id === 4 || name.indexOf('populaire') !== -1) return ['populaire'];
+    if (id === 5 || name.indexOf('danse') !== -1) return ['danseur'];
+    return [];
+  }
+
+  function splitInfoComplementaire(info) {
+    var text = String(info || '').trim();
+    if (!text) return { major: '', level: '' };
+    var parts = text.split(/\s*[·\-|\/]\s*/);
+    if (parts.length >= 2) {
+      return { major: parts[0].trim(), level: parts.slice(1).join(' · ').trim() };
+    }
+    return { major: text, level: '' };
+  }
+
+  function buildDbCandidate(item, index) {
+    var selectedTheme = THEMES[index % THEMES.length];
+    var fallback = FALLBACKS[index % FALLBACKS.length];
+    var parsed = splitInfoComplementaire(item.info_complementaire);
+    return {
+      id: 'db-' + item.id_candidat,
+      dbId: Number(item.id_candidat),
+      number: String(index + 1).padStart(2, '0'),
+      name: item.nom_affiche,
+      title: item.nom_affiche,
+      major: parsed.major,
+      level: parsed.level,
+      rankBadge: item.info_complementaire || parsed.major,
+      themeClass: selectedTheme[0],
+      accentHex: selectedTheme[1],
+      icon: 'person',
+      imageUrl: resolvePhotoUrl(item.photo_url, index),
+      fallbackImageUrl: fallback,
+      imageAlt: 'Portrait de ' + item.nom_affiche,
+      fromDatabase: true,
+    };
+  }
+
+  function syncFromDatabase(state) {
+    if (typeof global.fetch !== 'function') {
+      return Promise.resolve(null);
+    }
+    return global.fetch('../api/candidat.php', { cache: 'no-store' })
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then(function (payload) {
+        if (!payload || !payload.success || !Array.isArray(payload.categories)) {
+          return null;
+        }
+        var currentState = state || readState();
+        var hasAnyDbCandidates = payload.categories.some(function (cat) {
+          return Array.isArray(cat.candidats) && cat.candidats.length > 0;
+        });
+        if (!hasAnyDbCandidates) {
+          return null;
+        }
+
+        var counter = 0;
+        payload.categories.forEach(function (dbCat) {
+          var targetIds = mapDbCategoryIds(dbCat);
+          if (!targetIds.length) return;
+          var dbList = Array.isArray(dbCat.candidats) ? dbCat.candidats : [];
+          if (!dbList.length) return;
+
+          if (targetIds.length === 2) {
+            var buckets = { roi: [], reine: [] };
+            dbList.forEach(function (item) {
+              counter += 1;
+              var built = buildDbCandidate(item, counter - 1);
+              var label = normalizeText((item.info_complementaire || '') + ' ' + (item.nom_affiche || ''));
+              if (label.indexOf('reine') !== -1) {
+                buckets.reine.push(built);
+              } else {
+                buckets.roi.push(built);
+              }
+            });
+            currentState.candidates.roi = buckets.roi;
+            currentState.candidates.reine = buckets.reine;
+          } else {
+            var catId = targetIds[0];
+            currentState.candidates[catId] = dbList.map(function (item) {
+              counter += 1;
+              return buildDbCandidate(item, counter - 1);
+            });
+          }
+        });
+
+        saveState(currentState);
+        return currentState;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function formatCandidateMeta(candidate) {
+    if (!candidate) return '';
+    if (candidate.major && candidate.level) {
+      return candidate.major + ' · ' + candidate.level;
+    }
+    return candidate.major || candidate.level || candidate.rankBadge || '';
   }
 
   function saveState(state) {
@@ -273,5 +416,8 @@
     getCategoryResults: getCategoryResults,
     reset: reset,
     escapeHtml: escapeHtml,
+    resolvePhotoUrl: resolvePhotoUrl,
+    syncFromDatabase: syncFromDatabase,
+    formatCandidateMeta: formatCandidateMeta,
   };
 })(window);

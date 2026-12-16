@@ -101,7 +101,7 @@
       (selected ? 'how_to_vote' : 'person') + '</span></header>' +
       '<div class="candidate-card-footer"><div>' +
       '<h2 class="candidate-title">' + esc(candidate.name || candidate.title) + '</h2>' +
-      '<p class="candidate-major">' + esc(candidate.major) + ' · ' + esc(candidate.level || candidate.rankBadge) + '</p>' +
+      '<p class="candidate-major">' + esc(Store.formatCandidateMeta(candidate)) + '</p>' +
       '</div><footer>' +
       (game.status === 'open'
         ? '<button type="button" data-vote-category="' + esc(category.id) + '" data-vote-id="' +
@@ -120,6 +120,7 @@
     var game = state.games[index];
     return '<div class="candidate-groups">' + definition.categories.map(function (category) {
       var candidates = state.candidates[category.id] || [];
+      if (definition.categories.length > 1 && candidates.length === 0) return '';
       var items = candidates.map(function (candidate) {
         return renderCandidateCard(candidate, game, category, locked);
       }).join('');
@@ -160,16 +161,17 @@
       var position = rank + 1;
       return '<article class="result-podium-card result-rank-' + position + '">' +
         '<div class="result-photo-wrap"><img src="' + esc(candidate.imageUrl) + '" alt="' +
-        esc(candidate.name) + '" /><span class="result-rank-badge">#' + position + '</span>' +
+        esc(candidate.name) + '" referrerpolicy="no-referrer" data-fallback="' +
+        esc(candidate.fallbackImageUrl || '') + '" class="js-db-img" /><span class="result-rank-badge">#' + position + '</span>' +
         (position === 1 ? '<span class="material-symbols-outlined result-crown">workspace_premium</span>' : '') +
-        '</div><h3>' + esc(candidate.name) + '</h3><p>' + esc(candidate.major) + ' · ' +
-        esc(candidate.level) + '</p><strong>' + candidate.votes.toLocaleString('fr-FR') +
+        '</div><h3>' + esc(candidate.name) + '</h3><p>' + esc(Store.formatCandidateMeta(candidate)) + '</p><strong>' +
+        candidate.votes.toLocaleString('fr-FR') +
         ' votes · ' + candidate.percentage + '%</strong></article>';
     }).join('');
     var rows = result.rows.map(function (candidate) {
       return '<div class="result-row"><span class="result-row-rank">#' + candidate.rank + '</span>' +
-        '<span class="result-row-name">' + esc(candidate.name) + '<small>' + esc(candidate.major) +
-        ' · ' + esc(candidate.level) + '</small></span><span class="result-row-score">' +
+        '<span class="result-row-name">' + esc(candidate.name) + '<small>' + esc(Store.formatCandidateMeta(candidate)) +
+        '</small></span><span class="result-row-score">' +
         candidate.votes.toLocaleString('fr-FR') + ' · ' + candidate.percentage + '%</span>' +
         '<span class="result-bar"><i style="width:' + candidate.percentage + '%"></i></span></div>';
     }).join('');
@@ -199,7 +201,8 @@
         var winner = result.rows[0];
         if (!winner) return '';
         return '<article class="ceremony-winner"><div class="ceremony-photo">' +
-          '<img src="' + esc(winner.imageUrl) + '" alt="' + esc(winner.name) + '" />' +
+          '<img src="' + esc(winner.imageUrl) + '" alt="' + esc(winner.name) +
+          '" referrerpolicy="no-referrer" data-fallback="' + esc(winner.fallbackImageUrl || '') + '" class="js-db-img" />' +
           '<span class="material-symbols-outlined">workspace_premium</span></div>' +
           '<div><span>' + esc(category.label) + '</span><h3>' + esc(winner.name) + '</h3>' +
           '<p>' + esc(definition.title) + '</p></div></article>';
@@ -314,12 +317,12 @@
     });
     document.getElementById('main-content').innerHTML =
       activeNav === 'explorer' ? renderExplorer() : renderSecondaryPage();
-    document.querySelectorAll('.candidate-card-img').forEach(function (image) {
+    document.querySelectorAll('.candidate-card-img, .js-db-img').forEach(function (image) {
       image.onerror = function () {
         var fallback = image.getAttribute('data-fallback');
         if (fallback && image.src !== new URL(fallback, window.location.href).href) {
           image.src = fallback;
-        } else {
+        } else if (image.classList.contains('candidate-card-img')) {
           image.hidden = true;
           var parent = image.parentElement;
           var fallbackDiv = parent && parent.querySelector('.candidate-card-fallback');
@@ -371,6 +374,15 @@
     render();
   }
 
+  function refreshFromDatabase() {
+    Store.syncFromDatabase(state).then(function (updatedState) {
+      if (updatedState) {
+        state = updatedState;
+        render();
+      }
+    });
+  }
+
   function init() {
     document.querySelectorAll('[data-nav]').forEach(function (button) {
       button.addEventListener('click', function () {
@@ -400,7 +412,9 @@
       if (!event.key || event.key === Store.STORAGE_KEY) sync();
     });
     window.setInterval(sync, 1000);
+    window.setInterval(refreshFromDatabase, 15000);
     render();
+    refreshFromDatabase();
   }
 
   document.addEventListener('DOMContentLoaded', init);
