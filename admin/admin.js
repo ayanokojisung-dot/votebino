@@ -88,8 +88,8 @@
         (state.candidates[category.id] || []).map(function (candidate) {
           return '<div class="admin-candidate-item"><span class="admin-candidate-number">N° ' +
             esc(candidate.number) + '</span><span class="admin-candidate-name">' +
-            esc(candidate.name) + '<small>' + esc(candidate.major) + ' · ' +
-            esc(candidate.level || '') + '</small></span><button type="button" class="btn-outline-pill admin-remove-button" data-remove-category="' +
+            esc(candidate.name) + '<small>' + esc(Store.formatCandidateMeta(candidate)) +
+            '</small></span><button type="button" class="btn-outline-pill admin-remove-button" data-remove-category="' +
             esc(category.id) + '" data-remove-id="' + esc(candidate.id) + '">Retirer</button></div>';
         }).join('') + '</section>';
     }).join('');
@@ -107,7 +107,7 @@
       var result = Store.getCategoryResults(state, gameIndex, category);
       var rows = result.rows.map(function (candidate) {
         return '<tr><td>#' + candidate.rank + '</td><td><strong>' + esc(candidate.name) +
-          '</strong><small>' + esc(candidate.major) + ' · ' + esc(candidate.level) +
+          '</strong><small>' + esc(Store.formatCandidateMeta(candidate)) +
           '</small></td><td class="tabular-nums">' + candidate.votes.toLocaleString('fr-FR') +
           '</td><td class="tabular-nums">' + candidate.percentage + '%</td><td><div class="admin-vote-bar"><i style="width:' +
           candidate.percentage + '%"></i></div></td></tr>';
@@ -240,7 +240,7 @@
       themeClass: themeClasses[themeIndex],
       accentHex: accents[themeIndex],
       icon: 'person',
-      imageUrl: imageUrl,
+      imageUrl: Store.resolvePhotoUrl(imageUrl, themeIndex),
       fallbackImageUrl: fallbackImages[themeIndex % fallbackImages.length],
       imageAlt: 'Portrait de ' + name,
     });
@@ -292,11 +292,21 @@
     render();
   }
 
+  function refreshFromDatabase() {
+    Store.syncFromDatabase(state).then(function (updatedState) {
+      if (updatedState) {
+        state = updatedState;
+        render();
+      }
+    });
+  }
+
   function init() {
     document.getElementById('admin-action').addEventListener('click', handleAction);
     document.getElementById('admin-reset').addEventListener('click', function () {
       state = Store.reset();
       inspectIndex = 0;
+      refreshFromDatabase();
       showToast('Démo réinitialisée');
       render();
     });
@@ -310,7 +320,9 @@
       if (!event.key || event.key === Store.STORAGE_KEY) sync();
     });
     window.setInterval(sync, 1000);
+    window.setInterval(refreshFromDatabase, 15000);
     render();
+    refreshFromDatabase();
   }
 
   document.addEventListener('DOMContentLoaded', init);
