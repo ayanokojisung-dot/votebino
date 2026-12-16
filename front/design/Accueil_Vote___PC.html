@@ -1,0 +1,396 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accueil Vote — PC | Parrainage 2026</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="a781403a387e67eb===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent-gold': '#F5B700',
+        'card-orange': '#C84B00',
+        'on-card-orange': '#FFFFFF',
+        'card-violet': '#4328B8',
+        'on-card-violet': '#FFFFFF',
+        'card-gold': '#F5B700',
+        'on-card-gold': '#1C1B23',
+        'card-crimson': '#A40E0E',
+        'on-card-crimson': '#FFFFFF',
+        'card-navy': '#1E2448',
+        'on-card-navy': '#FFFFFF',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'light-primary': '#2C009D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#4328B8',
+        'light-on-primary-container': '#E5DEFF',
+        'light-secondary': '#795900',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FEBF14',
+        'light-on-secondary-container': '#261A00',
+        'light-tertiary': '#581E00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#C84B00',
+        'light-on-tertiary-container': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-background': '#F8F8FA',
+        'light-on-background': '#1C1B23',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#EBEAEF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F4F8',
+        'light-surface-container': '#EFEFF4',
+        'light-surface-container-high': '#E6E5EC',
+        'light-surface-container-highest': '#DDDCE5',
+        'light-on-surface': '#1C1B23',
+        'light-surface-variant': '#E5E0F3',
+        'light-on-surface-variant': '#5F5D67',
+        'light-outline': '#787585',
+        'light-outline-variant': '#E2E1E8',
+        'dark-primary': '#C8BFFF',
+        'dark-on-primary': '#2C009D',
+        'dark-primary-container': '#4328B8',
+        'dark-on-primary-container': '#E5DEFF',
+        'dark-secondary': '#FFD889',
+        'dark-on-secondary': '#402D00',
+        'dark-secondary-container': '#F5B700',
+        'dark-on-secondary-container': '#261A00',
+        'dark-tertiary': '#FFB596',
+        'dark-on-tertiary': '#581E00',
+        'dark-tertiary-container': '#7C2E00',
+        'dark-on-tertiary-container': '#FFDBCD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-background': '#14121A',
+        'dark-on-background': '#E5E0EC',
+        'dark-surface': '#14121A',
+        'dark-surface-dim': '#14121A',
+        'dark-surface-bright': '#3A3841',
+        'dark-surface-container-lowest': '#0E0D15',
+        'dark-surface-container-low': '#1C1B23',
+        'dark-surface-container': '#201F27',
+        'dark-surface-container-high': '#2A2932',
+        'dark-surface-container-highest': '#35343D',
+        'dark-on-surface': '#E5E0EC',
+        'dark-surface-variant': '#474554',
+        'dark-on-surface-variant': '#C9C4D6',
+        'dark-outline': '#928EA0',
+        'dark-outline-variant': '#474554',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Alata"', 'sans-serif'],
+        'label': ['"Alata"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '400' }],
+        'mono-stat': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'card-hover': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-hover': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Alata&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen w-full max-w-[1280px] mx-auto bg-light-surface flex flex-col px-gutter-xl py-gutter-lg">
+
+    <!-- Barre de navigation supérieure en pilule (parité avec la barre mobile) -->
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-xl">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="w-10 h-10 rounded-full bg-card-gold text-on-card-gold flex items-center justify-center">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">celebration</span>
+        </span>
+        <span class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Parrainage 2026</span>
+      </div>
+
+      <nav aria-label="Navigation principale" class="hidden md:flex rounded-full bg-light-surface border border-light-outline-variant shadow-sm px-gutter-md py-gutter-xs items-center gap-gutter-sm">
+        <a href="#explorer" aria-current="page" class="inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-container px-gutter-md py-gutter-xs font-headline text-label-lg text-light-on-surface">
+          <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">grid_view</span>
+          <span data-design-text-token="label-lg">Explorer</span>
+        </a>
+        <a href="#classement" class="inline-flex items-center gap-gutter-xs rounded-full px-gutter-md py-gutter-xs font-body text-body-md text-light-on-surface-variant hover:text-light-on-surface transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">leaderboard</span>
+          <span data-design-text-token="body-md">Classement</span>
+        </a>
+        <a href="#direct" class="inline-flex items-center gap-gutter-xs rounded-full px-gutter-md py-gutter-xs font-body text-body-md text-light-on-surface-variant hover:text-light-on-surface transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+          <span data-design-text-token="body-md">En direct</span>
+        </a>
+        <a href="#favoris" class="inline-flex items-center gap-gutter-xs rounded-full px-gutter-md py-gutter-xs font-body text-body-md text-light-on-surface-variant hover:text-light-on-surface transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">favorite</span>
+          <span data-design-text-token="body-md">Favoris</span>
+        </a>
+        <a href="#profil" class="inline-flex items-center gap-gutter-xs rounded-full px-gutter-md py-gutter-xs font-body text-body-md text-light-on-surface-variant hover:text-light-on-surface transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+          <span data-design-text-token="body-md">Profil</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-sm rounded-full bg-light-surface-container-low px-gutter-md py-gutter-sm">
+        <span class="material-symbols-outlined text-light-primary text-title-md" aria-hidden="true">how_to_vote</span>
+        <span id="desktop-total-votes" class="font-mono text-mono-stat text-light-on-surface tabular-nums" data-design-text-token="mono-stat">1 482 votes</span>
+      </div>
+    </header>
+
+    <!-- Titre galerie et onglets de filtrage -->
+    <section class="flex flex-col gap-gutter-lg mb-gutter-xl">
+      <div class="flex flex-wrap items-end justify-between gap-gutter-lg">
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-light-on-surface text-balance">
+          Soirée de<br>Parrainage
+        </h1>
+        <p class="font-body text-body-lg text-light-on-surface-variant max-w-md min-w-0 text-pretty" data-design-text-token="body-lg">
+          Choisissez votre duo parrain-filleul favori pour l&#39;élection officielle de la soirée.
+        </p>
+      </div>
+
+      <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+        <nav role="tablist" aria-label="Catégories de candidats" class="flex items-center gap-gutter-xl overflow-x-auto border-b border-light-outline-variant">
+          <button role="tab" data-filter="recents" aria-selected="false" class="tab-btn pb-gutter-sm font-body text-body-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="body-lg">Récents</span>
+          </button>
+          <button role="tab" data-filter="populaires" aria-selected="true" class="tab-btn pb-gutter-sm font-headline text-title-md text-light-on-surface border-b-2 border-accent-gold whitespace-nowrap">
+            <span data-design-text-token="title-md">Populaires</span>
+          </button>
+          <button role="tab" data-filter="top" aria-selected="false" class="tab-btn pb-gutter-sm font-body text-body-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="body-lg">Top Votes</span>
+          </button>
+          <button role="tab" data-filter="duos" aria-selected="false" class="tab-btn pb-gutter-sm font-body text-body-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="body-lg">Duos</span>
+          </button>
+          <button role="tab" data-filter="favoris" aria-selected="false" class="tab-btn pb-gutter-sm font-body text-body-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="body-lg">Coups de cœur</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- Grille galerie des 4 cartes colorées fidèles aux modèles -->
+    <main class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+      <!-- Carte 1 : Orange -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-category="populaires top duos" class="candidate-card relative h-full min-h-[420px] rounded-xl bg-card-orange text-on-card-orange overflow-hidden shadow-md flex flex-col justify-between transition-transform duration-card-hover ease-card-hover hover:-translate-y-1">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCvMcEJDwEkx0tG8HWQdfszvAsFfA_WbPLa7fdHvxwCWyyJzADW01cIjnK6x03M2Gkpsa6GTy432p_WTsV9-mRHuvalkRFISzNrTn0E14T63u1Tt89O4JclXt1M4CxeOhXJrDr8_MvUoTqHf8jAGdtlWeKy2sM8VphA_TIYe936XjfNTPDqUsSckAQHAOKDKEYqkF_j3X5IE5jYFgFYiaWZD_DJW2HbMmFr1YAshJ1Gzd38fuNGEacMbJE" alt="Portrait stylisé du duo Léa et Karim" class="absolute inset-0 w-full h-full object-cover object-center" data-stitch-original-src="489e253a91c42cba===../../images/candidat_orange.jpg">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/60 pointer-events-none"></div>
+
+        <header class="relative z-10 p-gutter-lg flex items-start justify-between">
+          <div class="flex flex-col">
+            <span class="vote-count font-mono text-title-md text-on-card-orange tabular-nums" data-design-text-token="title-md">342 votes</span>
+            <span class="font-label text-label-md text-on-card-orange" data-design-text-token="label-md">Rang #1 • L3 / L1</span>
+          </div>
+          <span class="material-symbols-outlined text-headline-md text-on-card-orange" aria-hidden="true">workspace_premium</span>
+        </header>
+
+        <div class="relative z-10 p-gutter-lg flex flex-col gap-gutter-md mt-auto">
+          <div>
+            <h2 class="font-headline text-title-lg text-on-card-orange" data-design-text-token="title-lg">DUO #04 — Léa &amp; Karim</h2>
+            <p class="font-body text-body-md text-on-card-orange" data-design-text-token="body-md">Informatique</p>
+          </div>
+          <footer>
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" data-votes="342" class="vote-btn inline-flex items-center justify-center rounded-full bg-light-surface text-light-on-surface px-gutter-lg py-gutter-sm font-headline text-label-lg shadow-sm transition-transform duration-state-change ease-state-change hover:scale-[1.03] active:scale-[0.98]">
+              <span class="btn-label" data-design-text-token="label-lg">Voter maintenant</span>
+            </button>
+          </footer>
+        </div>
+      </article>
+
+      <!-- Carte 2 : Violet -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-category="populaires recents duos" class="candidate-card relative h-full min-h-[420px] rounded-xl bg-card-violet text-on-card-violet overflow-hidden shadow-md flex flex-col justify-between transition-transform duration-card-hover ease-card-hover hover:-translate-y-1">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrANq7IS2z6Z58SqoV9amkZAtUjNy4U7JbSHiQ8xkKQtbXEHwDZ4t4nSPH9CUH8w0TaU_N_Mm6pBiFoFiIwMZhez9dz3D_2xfVr1M2OHoTXn8qkwZnM6v8_dqgEjxZx-sap_-Dnb9B_COmfkBTVBrRCV8_fluOaITJwXA2MTV-y5JRr8Hmqv6e6_Zz_RedWbtuyiAVSqgsC45AytV7Jw_oXZ5BhIamgy-CtjoAgK3jO_ay6qtTKYiB55RWc" alt="Portrait stylisé du duo Sarah et Enzo" class="absolute inset-0 w-full h-full object-cover object-center" data-stitch-original-src="e92d04195e311b6d===../../images/candidat_violet.jpg">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/60 pointer-events-none"></div>
+
+        <header class="relative z-10 p-gutter-lg flex items-start justify-between">
+          <div class="flex flex-col">
+            <span class="vote-count font-mono text-title-md text-on-card-violet tabular-nums" data-design-text-token="title-md">289 votes</span>
+            <span class="font-label text-label-md text-on-card-violet" data-design-text-token="label-md">Rang #2 • Design</span>
+          </div>
+          <span class="material-symbols-outlined text-headline-md text-on-card-violet" aria-hidden="true">auto_awesome</span>
+        </header>
+
+        <div class="relative z-10 p-gutter-lg flex flex-col gap-gutter-md mt-auto">
+          <div>
+            <h2 class="font-headline text-title-lg text-on-card-violet" data-design-text-token="title-lg">DUO #12 — Sarah &amp; Enzo</h2>
+            <p class="font-body text-body-md text-on-card-violet" data-design-text-token="body-md">Design Numérique</p>
+          </div>
+          <footer>
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" data-votes="289" class="vote-btn inline-flex items-center justify-center rounded-full bg-light-surface text-light-on-surface px-gutter-lg py-gutter-sm font-headline text-label-lg shadow-sm transition-transform duration-state-change ease-state-change hover:scale-[1.03] active:scale-[0.98]">
+              <span class="btn-label" data-design-text-token="label-lg">Voter maintenant</span>
+            </button>
+          </footer>
+        </div>
+      </article>
+
+      <!-- Carte 3 : Or -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-category="populaires top favoris" class="candidate-card relative h-full min-h-[420px] rounded-xl bg-card-gold text-on-card-gold overflow-hidden shadow-md flex flex-col justify-between transition-transform duration-card-hover ease-card-hover hover:-translate-y-1">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBBOOTAB_Gqwf1RU5BavkoNhV_JHCG_Yeo-FR6hUD4OR7gLpS6wdbMhzBFoU1kaR1EW4K0jxuJI_WPTsi2VtOwntFQr_9jX8OWi98mTzlk-2L9JnCN9ceGfat3x7xyjFHO8N8v7bBL8rxk6Vdm2ZuZeMnSx3QpWT75VXRMlqa2hk8noLUxFvczsJasilPUhSIGHS4rL_Wu2NB5Y-WeOMiCXvZquTo3M39JswG7brxlgA9u704cWzTHy" alt="Portrait stylisé du duo Inès et Thomas" class="absolute inset-0 w-full h-full object-cover object-center" data-stitch-original-src="bb42363b78323948===../../images/candidat_gold.jpg">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/60 pointer-events-none"></div>
+
+        <header class="relative z-10 p-gutter-lg flex items-start justify-between">
+          <div class="flex flex-col">
+            <span class="vote-count font-mono text-title-md text-light-surface tabular-nums" data-design-text-token="title-md">264 votes</span>
+            <span class="font-label text-label-md text-light-surface" data-design-text-token="label-md">Rang #3 • Commerce</span>
+          </div>
+          <span class="material-symbols-outlined text-headline-md text-light-surface" aria-hidden="true">star</span>
+        </header>
+
+        <div class="relative z-10 p-gutter-lg flex flex-col gap-gutter-md mt-auto">
+          <div>
+            <h2 class="font-headline text-title-lg text-light-surface" data-design-text-token="title-lg">DUO #07 — Inès &amp; Thomas</h2>
+            <p class="font-body text-body-md text-light-surface" data-design-text-token="body-md">Management</p>
+          </div>
+          <footer>
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" data-votes="264" class="vote-btn inline-flex items-center justify-center rounded-full bg-light-surface text-light-on-surface px-gutter-lg py-gutter-sm font-headline text-label-lg shadow-sm transition-transform duration-state-change ease-state-change hover:scale-[1.03] active:scale-[0.98]">
+              <span class="btn-label" data-design-text-token="label-lg">Voter maintenant</span>
+            </button>
+          </footer>
+        </div>
+      </article>
+
+      <!-- Carte 4 : Rouge Carmin -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-category="populaires recents favoris" class="candidate-card relative h-full min-h-[420px] rounded-xl bg-card-crimson text-on-card-crimson overflow-hidden shadow-md flex flex-col justify-between transition-transform duration-card-hover ease-card-hover hover:-translate-y-1">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBhPXrIWy4S1_niLg3kNDEplOL4SuWK1DbSISOck1rrubH1uv4v9zQV02cNILhexOkdYVwsMAWUH-Iv5MlPHqXwVJwM9iSjDHWNnrRXJcpiHwESYEoRARHmjl_TYP0uMBx1PK2k0NEqyhCkqnYOmmfr3Ojqi0jAdIqavOL6J5p-Zurikdn2Ao3gZe6fXe5U9UGsWNpp7YNPWSnLuFRsmwyuV2Akua67ClY349uEpnUd5jhR9FLuRJMV-58" alt="Portrait stylisé du duo Maya et Lucas" class="absolute inset-0 w-full h-full object-cover object-center" data-stitch-original-src="b2049275d193051c===../../images/candidat_crimson.jpg">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/60 pointer-events-none"></div>
+
+        <header class="relative z-10 p-gutter-lg flex items-start justify-between">
+          <div class="flex flex-col">
+            <span class="vote-count font-mono text-title-md text-on-card-crimson tabular-nums" data-design-text-token="title-md">218 votes</span>
+            <span class="font-label text-label-md text-on-card-crimson" data-design-text-token="label-md">Rang #4 • Droit</span>
+          </div>
+          <span class="material-symbols-outlined text-headline-md text-on-card-crimson" aria-hidden="true">local_fire_department</span>
+        </header>
+
+        <div class="relative z-10 p-gutter-lg flex flex-col gap-gutter-md mt-auto">
+          <div>
+            <h2 class="font-headline text-title-lg text-on-card-crimson" data-design-text-token="title-lg">DUO #09 — Maya &amp; Lucas</h2>
+            <p class="font-body text-body-md text-on-card-crimson" data-design-text-token="body-md">Sciences Po &amp; Droit</p>
+          </div>
+          <footer>
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" data-votes="218" class="vote-btn inline-flex items-center justify-center rounded-full bg-light-surface text-light-on-surface px-gutter-lg py-gutter-sm font-headline text-label-lg shadow-sm transition-transform duration-state-change ease-state-change hover:scale-[1.03] active:scale-[0.98]">
+              <span class="btn-label" data-design-text-token="label-lg">Voter maintenant</span>
+            </button>
+          </footer>
+        </div>
+      </article>
+    </main>
+
+    <!-- Pied de page discret -->
+    <footer class="mt-auto pt-gutter-xl flex items-center justify-between text-light-on-surface-variant border-t border-light-outline-variant mt-section">
+      <span class="font-body text-body-md" data-design-text-token="body-md">Soirée de Parrainage • Vote étudiant sécurisé</span>
+      <span class="font-mono text-label-md tabular-nums" data-design-text-token="label-md">Clôture des votes à 00h00</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const tabButtons = document.querySelectorAll('.tab-btn');
+      const cards = document.querySelectorAll('.candidate-card');
+      const voteButtons = document.querySelectorAll('.vote-btn');
+      const totalVotesEl = document.getElementById('desktop-total-votes');
+      let totalVotes = 1482;
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          tabButtons.forEach((b) => {
+            b.setAttribute('aria-selected', 'false');
+            b.className = 'tab-btn pb-gutter-sm font-body text-body-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap';
+          });
+          btn.setAttribute('aria-selected', 'true');
+          btn.className = 'tab-btn pb-gutter-sm font-headline text-title-md text-light-on-surface border-b-2 border-accent-gold whitespace-nowrap';
+
+          const filter = btn.dataset.filter;
+          cards.forEach((card) => {
+            const cats = card.dataset.category || '';
+            if (filter === 'populaires' || cats.includes(filter)) {
+              card.classList.remove('hidden');
+            } else {
+              card.classList.add('hidden');
+            }
+          });
+        });
+      });
+
+      voteButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const card = btn.closest('.candidate-card');
+          const countEl = card.querySelector('.vote-count');
+          const labelEl = btn.querySelector('.btn-label');
+          const current = parseInt(btn.dataset.votes, 10);
+          const voted = btn.dataset.voted === 'true';
+
+          if (!voted) {
+            btn.dataset.voted = 'true';
+            btn.dataset.votes = String(current + 1);
+            countEl.textContent = `${current + 1} votes`;
+            labelEl.textContent = 'Voté ✓';
+            btn.classList.remove('bg-light-surface', 'text-light-on-surface');
+            btn.classList.add('bg-light-on-surface', 'text-light-surface');
+            totalVotes += 1;
+          } else {
+            btn.dataset.voted = 'false';
+            btn.dataset.votes = String(current - 1);
+            countEl.textContent = `${current - 1} votes`;
+            labelEl.textContent = 'Voter maintenant';
+            btn.classList.remove('bg-light-on-surface', 'text-light-surface');
+            btn.classList.add('bg-light-surface', 'text-light-on-surface');
+            totalVotes -= 1;
+          }
+          totalVotesEl.textContent = `${totalVotes.toLocaleString('fr-FR')} votes`;
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
