@@ -3,28 +3,15 @@
 
   var Store = window.ParrainageStore;
   var esc = Store.escapeHtml;
-  var state = Store.readState();
-  var viewGameIndex = state.currentGameIndex;
+
+  var voterState = Store.readVoterState();
+  var dbData = { totalVotes: 0, categories: [] };
+  var selectedCategoryId = null;
   var activeNav = 'explorer';
+  var isLoading = true;
+  var loadError = '';
+  var submittingCategoryId = null;
   var toastTimer = null;
-  var revealTimers = {};
-
-  function gameDefinition(index) {
-    return Store.GAMES[index];
-  }
-
-  function currentGame() {
-    return state.games[state.currentGameIndex] || null;
-  }
-
-  function gameStatusLabel(status) {
-    return {
-      waiting: 'En attente',
-      open: 'Vote ouvert',
-      closed: 'Vote fermé',
-      revealed: 'Résultats révélés',
-    }[status] || 'À venir';
-  }
 
   function showToast(message) {
     var toast = document.getElementById('toast-banner');
@@ -34,55 +21,99 @@
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(function () {
       toast.hidden = true;
-    }, 2400);
+    }, 3000);
   }
 
-  function getCountdown(endsAt) {
-    var seconds = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
-    var minutes = Math.floor(seconds / 60);
-    return String(minutes).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+  function currentCategory() {
+    if (!dbData.categories.length) return null;
+    var found = dbData.categories.find(function (cat) {
+      return cat.id === selectedCategoryId;
+    });
+    if (!found) {
+      found = dbData.categories[0];
+      selectedCategoryId = found.id;
+    }
+    return found;
   }
 
-  function renderProgress() {
+  function votedCount() {
+    return dbData.categories.filter(function (cat) {
+      return Boolean(voterState.userVotes[String(cat.id)]);
+    }).length;
+  }
+
+  function remainingOpenCount() {
+    return dbData.categories.filter(function (cat) {
+      return cat.votesOpen && !voterState.userVotes[String(cat.id)];
+    }).length;
+  }
+
+  function renderTabs() {
     var progress = document.getElementById('game-progress');
     var tabs = document.getElementById('category-tabs');
-    var items = Store.GAMES.map(function (definition, index) {
-      var game = state.games[index];
-      var done = game.status === 'revealed';
-      var current = index === state.currentGameIndex && game.status !== 'revealed' && !state.finished;
-      var locked = !done && !current;
-      var selected = index === viewGameIndex;
-      var className = 'game-tab-btn';
-      if (done) className += ' is-complete';
-      if (current) className += ' is-current';
-      if (selected) className += ' is-selected';
-      if (locked) className += ' is-locked';
-      var lock = locked ? '<span class="material-symbols-outlined" aria-hidden="true">lock</span>' : '';
-      return (
-        '<button type="button" class="' + className + '" data-game-index="' + index + '"' +
-        (locked ? ' disabled aria-disabled="true"' : '') + '>' +
-        '<span class="game-tab-number">' + (index + 1) + '</span>' +
-        '<span>' + esc(definition.title) + '</span>' + lock + '</button>'
-      );
-    }).join('');
+    if (!progress || !tabs) return;
+
+    if (!dbData.categories.length) {
+      progress.innerHTML = '';
+      tabs.innerHTML = '';
+      return;
+    }
+
+    var openCount = dbData.categories.filter(function (c) { return c.votesOpen; }).length;
     progress.innerHTML =
       '<p class="game-progress-caption">' +
-      (state.finished || state.currentGameIndex >= Store.GAMES.length
-        ? 'Tous les jeux sont terminés'
-        : 'Jeu ' + (state.currentGameIndex + 1) + ' sur ' + Store.GAMES.length + ' : ' +
-          esc(gameDefinition(state.currentGameIndex).title)) +
+      votedCount() + ' / ' + dbData.categories.length + ' concours votés · ' +
+      openCount + ' ouvert' + (openCount > 1 ? 's' : '') +
       '</p>';
-    tabs.innerHTML = items;
+
+    tabs.innerHTML = dbData.categories.map(function (cat, index) {
+      var isSelected = cat.id === selectedCategoryId;
+      var hasVoted = Boolean(voterState.userVotes[String(cat.id)]);
+      var className = 'game-tab-btn';
+      if (isSelected) className += ' is-selected';
+      if (cat.votesOpen) className += ' is-current';
+      if (hasVoted) className += ' is-complete';
+      var icon = !cat.votesOpen
+        ? '<span class="material-symbols-outlined" aria-hidden="true">lock</span>'
+        : hasVoted
+          ? '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span>'
+          : '';
+      return (
+        '<button type="button" class="' + className + '" data-category-id="' + cat.id + '">' +
+        '<span class="game-tab-number">' + (index + 1) + '</span>' +
+        '<span>' + esc(cat.title) + '</span>' + icon + '</button>'
+      );
+    }).join('');
   }
 
-  function renderCandidateCard(candidate, game, category, isLocked) {
-    var selected = game.userVotes[category.id] === candidate.id;
-    var alreadyVoted = Boolean(game.userVotes[category.id]);
-    var disabled = isLocked || game.status !== 'open' || (alreadyVoted && !selected);
+  function renderCandidateCard(candidate, category) {
+    var votedId = voterState.userVotes[String(category.id)];
+    var isSelected = Number(votedId) === candidate.id;
+    var alreadyVoted = Boolean(votedId);
+    var isBusy = submittingCategoryId === category.id;
+    var disabled = !category.votesOpen || alreadyVoted || isBusy;
+
     var cardClass = 'candidate-card ' + esc(candidate.themeClass || 'card-theme-orange');
-    if (game.status === 'waiting') cardClass += ' candidate-card-blurred';
-    if (disabled && game.status === 'open' && !selected) cardClass += ' candidate-card-dimmed';
-    if (isLocked) cardClass += ' candidate-card-locked';
+    if (disabled && category.votesOpen && !isSelected) {
+      cardClass += ' candidate-card-dimmed';
+    }
+    if (!category.votesOpen) {
+      cardClass += ' candidate-card-locked';
+    }
+
+    var buttonLabel = 'Voter maintenant';
+    if (!category.votesOpen) {
+      buttonLabel = 'Vote fermé';
+    } else if (isBusy) {
+      buttonLabel = 'Enregistrement…';
+    } else if (isSelected) {
+      buttonLabel = 'Ton vote ✓';
+    } else if (alreadyVoted) {
+      buttonLabel = 'Vote enregistré';
+    }
+
+    var metaText = Store.formatCandidateMeta(candidate);
+
     return (
       '<article class="' + cardClass + '">' +
       '<img src="' + esc(candidate.imageUrl) + '" alt="' + esc(candidate.imageAlt || candidate.name) +
@@ -93,42 +124,55 @@
       esc(candidate.accentHex || '#6E1020') + ';"></div>' +
       '<div class="candidate-card-scrim"></div>' +
       '<header class="candidate-card-header"><div class="candidate-stats">' +
-      (selected ? '<span class="vote-mark">Ton vote</span>' : '') +
-      (game.status === 'revealed'
-        ? '<span class="candidate-votes">' + Number(candidate.votes || 0).toLocaleString('fr-FR') + ' votes</span>'
+      (isSelected ? '<span class="vote-mark">Ton vote</span>' : '') +
+      (!category.votesOpen && candidate.votes !== null
+        ? '<span class="candidate-votes">' + candidate.votes.toLocaleString('fr-FR') + ' votes</span>'
         : '<span class="candidate-rank">N° ' + esc(candidate.number) + '</span>') +
       '</div><span class="material-symbols-outlined candidate-badge-icon" aria-hidden="true">' +
-      (selected ? 'how_to_vote' : 'person') + '</span></header>' +
+      (isSelected ? 'how_to_vote' : 'person') + '</span></header>' +
       '<div class="candidate-card-footer"><div>' +
-      '<h2 class="candidate-title">' + esc(candidate.name || candidate.title) + '</h2>' +
-      '<p class="candidate-major">' + esc(Store.formatCandidateMeta(candidate)) + '</p>' +
+      '<h2 class="candidate-title">' + esc(candidate.name) + '</h2>' +
+      (metaText ? '<p class="candidate-major">' + esc(metaText) + '</p>' : '') +
       '</div><footer>' +
-      (game.status === 'open'
-        ? '<button type="button" data-vote-category="' + esc(category.id) + '" data-vote-id="' +
-          esc(candidate.id) + '" class="vote-btn' + (selected ? ' is-voted' : '') + '"' +
-          (disabled ? ' disabled' : '') + '>' +
-          (selected ? 'Ton vote ✓' : alreadyVoted ? 'Vote enregistré' : 'Voter maintenant') + '</button>'
-        : game.status === 'waiting'
-          ? '<button type="button" class="vote-btn" disabled>À venir</button>'
-          : '<button type="button" class="vote-btn" disabled>Vote fermé</button>') +
+      '<button type="button" data-vote-category="' + category.id + '" data-vote-id="' +
+      candidate.id + '" class="vote-btn' + (isSelected ? ' is-voted' : '') + '"' +
+      (disabled ? ' disabled' : '') + '>' + esc(buttonLabel) + '</button>' +
       '</footer></div></article>'
     );
   }
 
-  function renderCandidateGroups(index, locked) {
-    var definition = gameDefinition(index);
-    var game = state.games[index];
-    return '<div class="candidate-groups">' + definition.categories.map(function (category) {
-      var candidates = state.candidates[category.id] || [];
-      if (definition.categories.length > 1 && candidates.length === 0) return '';
-      var items = candidates.map(function (candidate) {
-        return renderCandidateCard(candidate, game, category, locked);
-      }).join('');
-      return '<section class="candidate-group"><div class="candidate-group-heading">' +
-        '<h2 class="panel-title">' + esc(category.label) + '</h2>' +
-        '<span class="panel-subtitle">' + candidates.length + ' candidats</span></div>' +
-        '<div class="cards-grid">' + items + '</div></section>';
-    }).join('') + '</div>';
+  function renderPodiumCategory(category) {
+    var result = Store.getCategoryResults(category);
+    var topThree = result.rows.slice(0, 3);
+    if (!topThree.length) return '';
+
+    var podium = topThree.map(function (candidate, rank) {
+      var position = rank + 1;
+      var meta = Store.formatCandidateMeta(candidate);
+      return '<article class="result-podium-card result-rank-' + position + '">' +
+        '<div class="result-photo-wrap"><img src="' + esc(candidate.imageUrl) + '" alt="' +
+        esc(candidate.name) + '" referrerpolicy="no-referrer" data-fallback="' +
+        esc(candidate.fallbackImageUrl || '') + '" class="js-db-img" /><span class="result-rank-badge">#' + position + '</span>' +
+        (position === 1 ? '<span class="material-symbols-outlined result-crown">workspace_premium</span>' : '') +
+        '</div><h3>' + esc(candidate.name) + '</h3>' +
+        (meta ? '<p>' + esc(meta) + '</p>' : '') +
+        '<strong>' + candidate.votes.toLocaleString('fr-FR') +
+        ' votes · ' + candidate.percentage + '%</strong></article>';
+    }).join('');
+
+    var rows = result.rows.map(function (candidate) {
+      var meta = Store.formatCandidateMeta(candidate);
+      return '<div class="result-row"><span class="result-row-rank">#' + candidate.rank + '</span>' +
+        '<span class="result-row-name">' + esc(candidate.name) +
+        (meta ? '<small>' + esc(meta) + '</small>' : '') +
+        '</span><span class="result-row-score">' +
+        candidate.votes.toLocaleString('fr-FR') + ' · ' + candidate.percentage + '%</span>' +
+        '<span class="result-bar"><i style="width:' + candidate.percentage + '%"></i></span></div>';
+    }).join('');
+
+    return '<section class="results-category"><h2>' + esc(category.title) + '</h2>' +
+      '<div class="result-podium">' + podium + '</div>' +
+      '<div class="results-ranking"><h3>Classement complet</h3>' + rows + '</div></section>';
   }
 
   function renderStatusMessage(title, text, icon) {
@@ -136,177 +180,156 @@
       icon + '</span><h2>' + esc(title) + '</h2><p>' + esc(text) + '</p></section>';
   }
 
-  function renderSuspense(index) {
-    var key = String(index);
-    if (!revealTimers[key]) {
-      var revealedAt = state.games[index].revealedAt || Date.now();
-      var remaining = Math.max(0, 3000 - (Date.now() - revealedAt));
-      revealTimers[key] = true;
-      window.setTimeout(function () {
-        delete revealTimers[key];
-        render();
-      }, remaining);
-    }
-    return '<section class="suspense-panel"><span class="material-symbols-outlined">hourglass_top</span>' +
-      '<h2>Le suspense est à son comble…</h2><p>Les résultats arrivent dans un instant.</p>' +
-      '<div class="suspense-dots"><i></i><i></i><i></i></div></section>';
-  }
-
-  function renderPodiumCategory(index, category) {
-    var result = Store.getCategoryResults(state, index, category);
-    var topThree = result.rows.slice(0, 3);
-    var winner = topThree[0];
-    if (!winner) return '';
-    var podium = topThree.map(function (candidate, rank) {
-      var position = rank + 1;
-      return '<article class="result-podium-card result-rank-' + position + '">' +
-        '<div class="result-photo-wrap"><img src="' + esc(candidate.imageUrl) + '" alt="' +
-        esc(candidate.name) + '" referrerpolicy="no-referrer" data-fallback="' +
-        esc(candidate.fallbackImageUrl || '') + '" class="js-db-img" /><span class="result-rank-badge">#' + position + '</span>' +
-        (position === 1 ? '<span class="material-symbols-outlined result-crown">workspace_premium</span>' : '') +
-        '</div><h3>' + esc(candidate.name) + '</h3><p>' + esc(Store.formatCandidateMeta(candidate)) + '</p><strong>' +
-        candidate.votes.toLocaleString('fr-FR') +
-        ' votes · ' + candidate.percentage + '%</strong></article>';
-    }).join('');
-    var rows = result.rows.map(function (candidate) {
-      return '<div class="result-row"><span class="result-row-rank">#' + candidate.rank + '</span>' +
-        '<span class="result-row-name">' + esc(candidate.name) + '<small>' + esc(Store.formatCandidateMeta(candidate)) +
-        '</small></span><span class="result-row-score">' +
-        candidate.votes.toLocaleString('fr-FR') + ' · ' + candidate.percentage + '%</span>' +
-        '<span class="result-bar"><i style="width:' + candidate.percentage + '%"></i></span></div>';
-    }).join('');
-    return '<section class="results-category"><h2>' + esc(category.label) + '</h2>' +
-      '<div class="result-podium">' + podium + '</div>' +
-      '<div class="results-ranking"><h3>Classement complet</h3>' + rows + '</div></section>';
-  }
-
-  function renderGameResults(index) {
-    var definition = gameDefinition(index);
-    var suspense = state.games[index].revealedAt &&
-      Date.now() - state.games[index].revealedAt < 3000 ? renderSuspense(index) : '';
-    if (suspense) return suspense;
-    return '<div class="game-results"><div class="game-results-heading">' +
-      '<span class="material-symbols-outlined">emoji_events</span><div><p>Résultats révélés</p>' +
-      '<h2>' + esc(definition.title) + '</h2></div></div>' +
-      '<div class="results-categories' + (definition.categories.length > 1 ? ' is-dual' : '') + '">' +
-      definition.categories.map(function (category) {
-        return renderPodiumCategory(index, category);
-      }).join('') + '</div></div>';
-  }
-
-  function renderCeremony() {
-    var winners = Store.GAMES.map(function (definition, index) {
-      return definition.categories.map(function (category) {
-        var result = Store.getCategoryResults(state, index, category);
-        var winner = result.rows[0];
-        if (!winner) return '';
-        return '<article class="ceremony-winner"><div class="ceremony-photo">' +
-          '<img src="' + esc(winner.imageUrl) + '" alt="' + esc(winner.name) +
-          '" referrerpolicy="no-referrer" data-fallback="' + esc(winner.fallbackImageUrl || '') + '" class="js-db-img" />' +
-          '<span class="material-symbols-outlined">workspace_premium</span></div>' +
-          '<div><span>' + esc(category.label) + '</span><h3>' + esc(winner.name) + '</h3>' +
-          '<p>' + esc(definition.title) + '</p></div></article>';
-      }).join('');
-    }).join('');
-    return '<section class="ceremony-screen"><div class="ceremony-heading">' +
-      '<span class="material-symbols-outlined">celebration</span>' +
-      '<p>La soirée de Parrainage 2026</p><h2>Cérémonie</h2>' +
-      '<span class="ceremony-divider"></span><p>Voici les gagnants de nos cinq jeux</p></div>' +
-      '<div class="ceremony-grid">' + winners + '</div></section>';
-  }
-
   function renderExplorer() {
-    if (state.finished || state.currentGameIndex >= Store.GAMES.length) {
-      return renderCeremony();
+    if (isLoading) {
+      return renderStatusMessage('Chargement des concours…', 'Récupération des candidats depuis la base de données.', 'hourglass_top');
     }
-    var lastGameIndex = Store.GAMES.length - 1;
-    var lastGame = state.games[lastGameIndex];
-    if (state.currentGameIndex === lastGameIndex && lastGame.status === 'revealed') {
-      if (lastGame.revealedAt && Date.now() - lastGame.revealedAt < 3000) {
-        return renderSuspense(lastGameIndex);
-      }
-      return renderCeremony();
+    if (loadError) {
+      return renderStatusMessage('Connexion au serveur requise', loadError, 'cloud_off');
     }
-    var index = viewGameIndex;
-    if (index < 0 || !state.games[index] || state.games[index].status !== 'revealed') {
-      index = state.currentGameIndex;
-      viewGameIndex = index;
+    var category = currentCategory();
+    if (!category) {
+      return renderStatusMessage('Aucun concours disponible', 'Aucune catégorie n’a été trouvée en base de données.', 'info');
     }
-    var definition = gameDefinition(index);
-    var game = state.games[index];
-    if (game.status === 'revealed') return renderGameResults(index);
-    if (index !== state.currentGameIndex) {
-      viewGameIndex = state.currentGameIndex;
-      return renderExplorer();
+
+    var banner = '';
+    if (votedCount() > 0) {
+      var remaining = remainingOpenCount();
+      banner = '<div class="vote-countdown-panel">' +
+        '<span class="material-symbols-outlined">verified</span>' +
+        '<div><span>Participation enregistrée</span><strong>' + votedCount() + ' vote' + (votedCount() > 1 ? 's' : '') + ' validé' + (votedCount() > 1 ? 's' : '') + '</strong></div>' +
+        '<p>' + (remaining > 0 ? 'Il reste ' + remaining + ' concours ouvert(s) — ' : 'Tous les votes ouverts sont complétés · ') +
+        '<a href="./merci.html" style="color: inherit; font-weight: 700; text-decoration: underline;">Voir la confirmation</a></p></div>';
     }
-    var output = '';
-    if (game.status === 'waiting') {
-      output += renderStatusMessage('Le prochain vote arrive bientôt', definition.title, 'hourglass_empty');
-    } else if (game.status === 'open') {
-      output += '<div class="vote-countdown-panel"><span class="material-symbols-outlined">timer</span>' +
-        '<div><span>Le vote est ouvert</span><strong id="public-countdown">' +
-        getCountdown(game.endsAt) + '</strong></div><p>Choisissez votre candidat' +
-        (definition.categories.length > 1 ? ' dans chaque catégorie' : '') + '</p></div>';
-    } else if (game.status === 'closed') {
-      output += renderStatusMessage('Vote terminé, résultats dans un instant', definition.title, 'lock');
+
+    if (!category.votesOpen && category.candidates.some(function (c) { return c.votes !== null; })) {
+      return banner + '<div class="game-results"><div class="game-results-heading">' +
+        '<span class="material-symbols-outlined">emoji_events</span><div><p>Concours clôturé · Résultats officiels</p>' +
+        '<h2>' + esc(category.title) + '</h2></div></div>' +
+        '<div class="results-categories">' + renderPodiumCategory(category) + '</div></div>';
     }
-    return output + renderCandidateGroups(index, game.status !== 'open');
+
+    if (!category.candidates.length) {
+      return banner + renderStatusMessage(
+        'Aucun candidat pour le moment',
+        'Les organisateurs n’ont pas encore activé de candidat dans « ' + category.title + ' ».',
+        'person_search'
+      );
+    }
+
+    var cards = category.candidates.map(function (candidate) {
+      return renderCandidateCard(candidate, category);
+    }).join('');
+
+    return banner +
+      '<div class="candidate-groups"><section class="candidate-group"><div class="candidate-group-heading">' +
+      '<h2 class="panel-title">' + esc(category.title) + '</h2>' +
+      '<span class="panel-subtitle">' + category.candidates.length + ' candidat' + (category.candidates.length > 1 ? 's' : '') + '</span></div>' +
+      '<div class="cards-grid">' + cards + '</div></section></div>';
   }
 
   function renderLeaderboard() {
-    var revealed = Store.GAMES.map(function (definition, index) {
-      if (state.games[index].status !== 'revealed') return '';
-      return '<section class="leaderboard-game"><h2>' + esc(definition.title) + '</h2>' +
-        definition.categories.map(function (category) {
-          var results = Store.getCategoryResults(state, index, category);
-          return '<div class="leaderboard-category"><h3>' + esc(category.label) + '</h3>' +
-            results.rows.map(function (candidate) {
-              return '<div class="leaderboard-result"><span>#' + candidate.rank + '</span>' +
-                '<strong>' + esc(candidate.name) + '</strong><span>' +
-                candidate.votes.toLocaleString('fr-FR') + ' votes · ' + candidate.percentage +
-                '%</span></div>';
-            }).join('') + '</div>';
-        }).join('') + '</section>';
+    if (isLoading) {
+      return renderStatusMessage('Chargement du classement…', 'Veuillez patienter.', 'hourglass_top');
+    }
+    var closedWithResults = dbData.categories.filter(function (cat) {
+      return !cat.votesOpen && cat.candidates.length > 0;
+    });
+
+    if (!closedWithResults.length) {
+      return renderStatusMessage(
+        'Les résultats arrivent à la clôture',
+        'Tant qu’un concours est ouvert, les scores détaillés restent masqués pour préserver l’équité du vote.',
+        'leaderboard'
+      );
+    }
+
+    return closedWithResults.map(function (cat) {
+      var results = Store.getCategoryResults(cat);
+      return '<section class="leaderboard-game"><h2>' + esc(cat.title) + '</h2>' +
+        '<div class="leaderboard-category">' +
+        results.rows.map(function (candidate) {
+          return '<div class="leaderboard-result"><span>#' + candidate.rank + '</span>' +
+            '<strong>' + esc(candidate.name) + '</strong><span>' +
+            candidate.votes.toLocaleString('fr-FR') + ' votes · ' + candidate.percentage +
+            '%</span></div>';
+        }).join('') + '</div></section>';
     }).join('');
-    return revealed || renderStatusMessage('Les résultats arrivent bientôt', 'Le classement se complète au fil de la soirée.', 'leaderboard');
+  }
+
+  function renderLiveOverview() {
+    if (!dbData.categories.length) {
+      return renderStatusMessage('En direct', 'Aucun concours disponible.', 'notifications');
+    }
+    return '<div class="leaderboard-game"><h2>État des 5 concours en direct</h2><div class="leaderboard-category">' +
+      dbData.categories.map(function (cat, idx) {
+        return '<div class="leaderboard-result"><span>#' + (idx + 1) + '</span>' +
+          '<strong>' + esc(cat.title) + '</strong><span>' +
+          (cat.votesOpen ? 'Vote ouvert' : 'Vote clôturé') + ' · ' + cat.candidates.length + ' candidats</span></div>';
+      }).join('') + '</div></div>';
+  }
+
+  function renderMyVotes() {
+    var list = [];
+    dbData.categories.forEach(function (cat) {
+      var votedId = voterState.userVotes[String(cat.id)];
+      if (!votedId) return;
+      var cand = cat.candidates.find(function (c) { return c.id === Number(votedId); });
+      if (cand) {
+        list.push({ category: cat, candidate: cand });
+      }
+    });
+
+    if (!list.length) {
+      return renderStatusMessage('Aucun vote enregistré ici', 'Sélectionnez un candidat dans « Explorer » pour voter.', 'favorite');
+    }
+
+    return '<div class="leaderboard-game"><h2>Vos choix sur cet appareil</h2><div class="leaderboard-category">' +
+      list.map(function (item) {
+        return '<div class="leaderboard-result"><span>✓</span>' +
+          '<strong>' + esc(item.candidate.name) + '</strong><span>' + esc(item.category.title) + '</span></div>';
+      }).join('') + '</div></div>';
   }
 
   function renderSecondaryPage() {
     if (activeNav === 'classement') return renderLeaderboard();
-    var titles = {
-      direct: ['En direct', 'Suivez le jeu actif et son compte à rebours.'],
-      favoris: ['Vos votes', 'Retrouvez ici les candidats que vous avez soutenus.'],
-      profil: ['Soirée de Parrainage', 'Votre participation est enregistrée sur cet appareil.'],
-    };
-    var copy = titles[activeNav] || titles.direct;
-    return renderStatusMessage(copy[0], copy[1], activeNav === 'favoris' ? 'favorite' : 'campaign');
+    if (activeNav === 'direct') return renderLiveOverview();
+    if (activeNav === 'favoris') return renderMyVotes();
+    return renderStatusMessage(
+      'Votre participation',
+      votedCount() + ' concours voté(s) sur ' + dbData.categories.length + ' depuis cet appareil.',
+      'person'
+    );
   }
 
   function render() {
-    var totalVotes = Store.getTotalVotes(state).toLocaleString('fr-FR');
+    var totalStr = dbData.totalVotes.toLocaleString('fr-FR');
     var desktopTotal = document.getElementById('desktop-total-votes');
     var mobileTotal = document.getElementById('mobile-total-votes');
-    if (desktopTotal) desktopTotal.textContent = totalVotes + ' votes';
-    if (mobileTotal) mobileTotal.textContent = totalVotes;
+    if (desktopTotal) desktopTotal.textContent = totalStr + ' vote' + (dbData.totalVotes > 1 ? 's' : '');
+    if (mobileTotal) mobileTotal.textContent = totalStr;
+
+    var closedBanner = document.getElementById('voting-closed-banner');
+    if (closedBanner) {
+      var allClosed = dbData.categories.length > 0 && dbData.categories.every(function (cat) { return !cat.votesOpen; });
+      closedBanner.hidden = !allClosed;
+    }
+
     var title = document.getElementById('desktop-section-title');
     var subtitle = document.getElementById('desktop-section-subtitle');
-    if (activeNav === 'explorer' && state.currentGameIndex < Store.GAMES.length &&
-        state.games[state.currentGameIndex].status !== 'revealed') {
-      var definition = gameDefinition(state.currentGameIndex);
-      if (title) title.innerHTML = 'Soirée de<br />Parrainage';
-      if (subtitle) {
-        subtitle.textContent = 'Jeu ' + (state.currentGameIndex + 1) + ' sur ' +
-          Store.GAMES.length + ' : ' + definition.title;
-      }
-    } else if (activeNav === 'explorer') {
-      if (subtitle) subtitle.textContent = 'Tous les jeux sont terminés. Voici nos gagnants.';
-    } else if (activeNav === 'classement') {
-      if (title) title.innerHTML = 'Classement<br />des jeux';
-      if (subtitle) subtitle.textContent = 'Résultats des jeux déjà révélés.';
-    }
     var mobileTitle = document.getElementById('mobile-section-title');
-    if (mobileTitle && activeNav === 'classement') mobileTitle.innerHTML = 'Classement<br />des jeux';
-    renderProgress();
+    if (activeNav === 'classement') {
+      if (title) title.innerHTML = 'Classement<br />des concours';
+      if (subtitle) subtitle.textContent = 'Résultats officiels des concours clôturés.';
+      if (mobileTitle) mobileTitle.innerHTML = 'Classement<br />des concours';
+    } else {
+      if (title) title.innerHTML = 'Soirée de<br />Parrainage';
+      if (subtitle) subtitle.textContent = 'Choisissez votre candidat favori pour chacun des 5 concours de la soirée.';
+      if (mobileTitle) mobileTitle.innerHTML = 'Soirée de<br />Parrainage';
+    }
+
+    renderTabs();
+
     document.querySelectorAll('[data-nav]').forEach(function (button) {
       var selected = button.getAttribute('data-nav') === activeNav;
       button.classList.toggle('is-active', selected);
@@ -315,8 +338,10 @@
       var icon = button.querySelector('.material-symbols-outlined');
       if (icon) icon.classList.toggle('material-symbols-filled', selected);
     });
+
     document.getElementById('main-content').innerHTML =
       activeNav === 'explorer' ? renderExplorer() : renderSecondaryPage();
+
     document.querySelectorAll('.candidate-card-img, .js-db-img').forEach(function (image) {
       image.onerror = function () {
         var fallback = image.getAttribute('data-fallback');
@@ -332,55 +357,57 @@
     });
   }
 
-  function save() {
-    Store.saveState(state);
-    render();
-  }
-
-  function registerVote(categoryId, candidateId) {
-    var game = currentGame();
-    if (!game || game.status !== 'open' || game.userVotes[categoryId]) return;
-    if (!Store.getCandidate(state, categoryId, candidateId)) return;
-    game.votes[categoryId][candidateId] = (Number(game.votes[categoryId][candidateId]) || 0) + 1;
-    game.userVotes[categoryId] = candidateId;
-    save();
-    showToast('Ton vote est enregistré');
-  }
-
-  function sync() {
-    var previousIndex = state.currentGameIndex;
-    state = Store.readState();
-    if (viewGameIndex === previousIndex && state.currentGameIndex !== previousIndex) {
-      viewGameIndex = state.currentGameIndex;
-    }
-    var game = currentGame();
-    if (game && game.status === 'open') {
-      var now = Date.now();
-      if (game.endsAt && now >= game.endsAt) {
-        game.status = 'closed';
-        Store.saveState(state);
-      } else if (now - Number(state.lastSimulatedAt || 0) >= 2000) {
-        var definition = gameDefinition(state.currentGameIndex);
-        var category = definition.categories[Math.floor(Math.random() * definition.categories.length)];
-        var candidates = state.candidates[category.id] || [];
-        if (candidates.length) {
-          var candidate = candidates[Math.floor(Math.random() * candidates.length)];
-          game.votes[category.id][candidate.id] = (Number(game.votes[category.id][candidate.id]) || 0) + 1;
-          state.lastSimulatedAt = now;
-          Store.saveState(state);
-        }
-      }
-    }
-    render();
-  }
-
-  function refreshFromDatabase() {
-    Store.syncFromDatabase(state).then(function (updatedState) {
-      if (updatedState) {
-        state = updatedState;
+  function refreshData() {
+    return Store.fetchDatabaseData()
+      .then(function (data) {
+        dbData = data;
+        isLoading = false;
+        loadError = '';
         render();
-      }
-    });
+      })
+      .catch(function (err) {
+        isLoading = false;
+        loadError = err && err.message ? err.message : 'Impossible de contacter le serveur PHP.';
+        render();
+      });
+  }
+
+  function handleVoteClick(categoryId, candidateId) {
+    var catId = Number(categoryId);
+    var candId = Number(candidateId);
+    var category = dbData.categories.find(function (c) { return c.id === catId; });
+    if (!category || !category.votesOpen) {
+      showToast('Les votes sont fermés pour cette catégorie.');
+      return;
+    }
+    if (voterState.userVotes[String(catId)]) {
+      showToast('Vous avez déjà voté dans cette catégorie.');
+      return;
+    }
+    if (submittingCategoryId !== null) return;
+
+    submittingCategoryId = catId;
+    render();
+
+    Store.submitVote(catId, candId)
+      .then(function (payload) {
+        voterState.userVotes[String(catId)] = candId;
+        Store.saveVoterState(voterState);
+        submittingCategoryId = null;
+        showToast(payload.message || 'Vote enregistré avec succès.');
+        return refreshData().then(function () {
+          if (remainingOpenCount() === 0 && payload.redirect) {
+            window.setTimeout(function () {
+              window.location.href = payload.redirect;
+            }, 900);
+          }
+        });
+      })
+      .catch(function (err) {
+        submittingCategoryId = null;
+        showToast(err && err.message ? err.message : 'Impossible d’enregistrer le vote.');
+        render();
+      });
   }
 
   function init() {
@@ -397,24 +424,21 @@
       });
     });
     document.getElementById('category-tabs').addEventListener('click', function (event) {
-      var button = event.target.closest('[data-game-index]');
-      if (!button || button.disabled) return;
-      viewGameIndex = Number(button.getAttribute('data-game-index'));
+      var button = event.target.closest('[data-category-id]');
+      if (!button) return;
+      selectedCategoryId = Number(button.getAttribute('data-category-id'));
       activeNav = 'explorer';
       render();
     });
     document.getElementById('main-content').addEventListener('click', function (event) {
       var button = event.target.closest('[data-vote-id]');
-      if (!button) return;
-      registerVote(button.getAttribute('data-vote-category'), button.getAttribute('data-vote-id'));
+      if (!button || button.disabled) return;
+      handleVoteClick(button.getAttribute('data-vote-category'), button.getAttribute('data-vote-id'));
     });
-    window.addEventListener('storage', function (event) {
-      if (!event.key || event.key === Store.STORAGE_KEY) sync();
-    });
-    window.setInterval(sync, 1000);
-    window.setInterval(refreshFromDatabase, 15000);
+
     render();
-    refreshFromDatabase();
+    refreshData();
+    window.setInterval(refreshData, 10000);
   }
 
   document.addEventListener('DOMContentLoaded', init);
