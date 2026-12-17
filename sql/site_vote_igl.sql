@@ -1,3 +1,4 @@
+
 -- ============================================
 -- BASE DE DONNEES : SITE_VOTE_IGL
 -- VERSION CORRIGEE
